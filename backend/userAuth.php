@@ -1,83 +1,82 @@
 <?php
-require_once 'database.php'; //always do this in every page
-
-
+require_once 'database.php';
 
 if(isset($_POST['userAuth'])){
-$fullName = mysqli_real_escape_string($conn, trim($_POST['fullName']));
-$username = mysqli_real_escape_string($conn, trim($_POST['username']));
-$email = mysqli_real_escape_string($conn, trim($_POST['email']));
-$password = '12345';
+    $fullName = trim($_POST['fullName']);
+    $username = trim($_POST['username']);
+    $email = trim($_POST['email']);
+    $password = '12345';
+    $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-$hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+    $stmt = $conn->prepare("CALL sp_check_user_duplicate(?, ?, ?, 0)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("sss", $fullName, $username, $email);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
 
-  $result = mysqli_query($conn, "SELECT * FROM users WHERE (fullName = '$fullName' OR username = '$username' OR email = '$email') AND dateDeleted IS NULL");
+    if($row['cnt'] > 0){
+        header("Location: ../frontend/user.php?allready");
+        exit();
+    }
 
-        if($row = mysqli_fetch_assoc($result)){
-             header("Location: ../frontend/user.php?allready");
-             exit();
-      }else{
-  $insertData = "INSERT INTO users SET
-      fullName = '$fullName',
-      username = '$username',
-      email = '$email',
-      password = '$hashedPassword'";
-      mysqli_query($conn, $insertData);
+    $stmt = $conn->prepare("CALL sp_create_user(?, ?, ?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("ssss", $fullName, $username, $email, $hashedPassword);
+    $stmt->execute();
 
-
-       header("Location: ../frontend/user.php?savedData");
-      
-      }
-
+    header("Location: ../frontend/user.php?savedData");
+    exit();
 }
-
 
 if(isset($_POST['updateUser'])){
     $userID = (int) $_POST['userID'];
-    $fullName = mysqli_real_escape_string($conn, trim($_POST['fullName']));
-    $username = mysqli_real_escape_string($conn, trim($_POST['username']));
-    $email = mysqli_real_escape_string($conn, trim($_POST['email']));
+    $fullName = trim($_POST['fullName']);
+    $username = trim($_POST['username']);
+    $email = trim($_POST['email']);
 
-    $getCurrent = mysqli_query($conn, "SELECT * FROM users WHERE userID = '$userID'");
-    $user = mysqli_fetch_assoc($getCurrent);
+    $stmt = $conn->prepare("CALL sp_get_user(?)");
+    $stmt->bind_param("i", $userID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $user = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
+
+    if(!$user){
+        header("Location: ../frontend/user.php");
+        exit();
+    }
 
     if($user['fullName'] === $fullName && $user['username'] === $username && $user['email'] === $email){
         header("Location: ../frontend/user.php?nothingChanged");
         exit();
-    }else{
+    }
 
-        $checkDuplicate = mysqli_query($conn, "SELECT * FROM users WHERE (fullName = '$fullName' OR username = '$username' OR email = '$email') AND userID != '$userID' AND dateDeleted IS NULL");
-        
-        while($row = mysqli_fetch_assoc($checkDuplicate)){
-            if($row['fullName'] === $fullName){
-                header("Location: ../frontend/user.php?duplicateFullname");  
-                exit();
-            }
-            
-            if($row['username'] === $username){
-                header("Location: ../frontend/user.php?duplicateUsername");  
-                exit();
-            }
-            
-            if($row['email'] === $email){
-                header("Location: ../frontend/user.php?duplicateEmail");  
-                exit();
-            }
-        }
+    $stmt = $conn->prepare("CALL sp_check_user_duplicate(?, ?, ?, ?)");
+    $stmt->bind_param("sssi", $fullName, $username, $email, $userID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();    $result->close();
+    $stmt->close();    
+    if($row['cnt'] > 0){
+        header("Location: ../frontend/user.php?duplicate");
+        exit();
+    }
 
-
-        $updateData = "UPDATE users SET
-            fullName = '$fullName',
-            username = '$username',
-            email = '$email'
-            WHERE userID = '$userID'";
-
-    mysqli_query($conn, $updateData);
+    $stmt = $conn->prepare("CALL sp_update_user(?, ?, ?, ?)");
+    $stmt->bind_param("isss", $userID, $fullName, $username, $email);
+    $stmt->execute();
+    
     header("Location: ../frontend/user.php?updated");
     exit();
 }
-}
-
 
 if(isset($_POST['deleteUser'])){
     $userID = (int) $_POST['userID'];
@@ -85,9 +84,10 @@ if(isset($_POST['deleteUser'])){
     date_default_timezone_set('Asia/Manila');
     $dateDeleted = date('Y-m-d');
 
-    $deleteData = "UPDATE users SET dateDeleted = '$dateDeleted' WHERE userID = '$userID'";
-
-    mysqli_query($conn, $deleteData);
+    $stmt = $conn->prepare("CALL sp_delete_user(?, ?)");
+    $stmt->bind_param("is", $userID, $dateDeleted);
+    $stmt->execute();
+    
     header("Location: ../frontend/user.php?deleted");
     exit();
 }

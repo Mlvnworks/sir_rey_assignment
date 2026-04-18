@@ -38,6 +38,18 @@ Swal.fire({
 </script>
 <?php endif; ?>
 
+<?php if(isset($_GET['duplicate'])): ?>
+<script>
+Swal.fire({
+    icon: 'error',
+    title: 'Duplicate Data',
+    text: 'This user data already exists in the database.'
+}).then(() => {
+    window.history.replaceState({}, document.title, window.location.pathname);
+});
+</script>
+<?php endif; ?>
+
 <?php if(isset($_GET['duplicateFullname'])): ?>
 <script>
 Swal.fire({

@@ -18,6 +18,10 @@
             <label class="form-label">Campus Description</label>
             <input type="text" name="campusDesc" class="form-control" value="<?php echo $row['campusDesc']; ?>" placeholder="Enter campus description" required>
           </div>
+
+          <div class="alert alert-warning" id="campusNameWarning<?php echo $row['campusID']; ?>" style="display:none;">
+            <i class="bi bi-exclamation-triangle me-2"></i>A campus with this name already exists!
+          </div>
         </div>
 
         <div class="modal-footer">

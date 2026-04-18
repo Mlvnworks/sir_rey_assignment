@@ -2,21 +2,32 @@
 require_once 'database.php';
 
 if (isset($_POST['enrollmentAuth'])) {
-    $enrollmentNo = mysqli_real_escape_string($conn, trim($_POST['enrollmentNo']));
-    $studentName = mysqli_real_escape_string($conn, trim($_POST['studentName']));
-    $courseName = mysqli_real_escape_string($conn, trim($_POST['courseName']));
-    $campusName = mysqli_real_escape_string($conn, trim($_POST['campusName']));
-    $status = mysqli_real_escape_string($conn, trim($_POST['status']));
+    $enrollmentNo = trim($_POST['enrollmentNo']);
+    $studentName = trim($_POST['studentName']);
+    $courseName = trim($_POST['courseName']);
+    $campusName = trim($_POST['campusName']);
+    $status = trim($_POST['status']);
 
-    $checkDuplicate = mysqli_query($conn, "SELECT * FROM enrollment WHERE enrollmentNo = '$enrollmentNo' AND dateDeleted IS NULL");
-
-    if (mysqli_fetch_assoc($checkDuplicate)) {
+    $stmt = $conn->prepare("CALL sp_check_enrollment_duplicate(?, 0)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("s", $enrollmentNo);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();    $result->close();
+    $stmt->close();
+    if ($row['cnt'] > 0) {
         header("Location: ../frontend/enrollment.php?allready");
         exit();
     }
 
-    $insertData = "INSERT INTO enrollment SET enrollmentNo = '$enrollmentNo', studentName = '$studentName', courseName = '$courseName', campusName = '$campusName', status = '$status'";
-    mysqli_query($conn, $insertData);
+    $stmt = $conn->prepare("CALL sp_create_enrollment(?, ?, ?, ?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("sssss", $enrollmentNo, $studentName, $courseName, $campusName, $status);
+    $stmt->execute();
 
     header("Location: ../frontend/enrollment.php?savedData");
     exit();
@@ -24,14 +35,22 @@ if (isset($_POST['enrollmentAuth'])) {
 
 if (isset($_POST['updateEnrollment'])) {
     $enrollmentID = (int) $_POST['enrollmentID'];
-    $enrollmentNo = mysqli_real_escape_string($conn, trim($_POST['enrollmentNo']));
-    $studentName = mysqli_real_escape_string($conn, trim($_POST['studentName']));
-    $courseName = mysqli_real_escape_string($conn, trim($_POST['courseName']));
-    $campusName = mysqli_real_escape_string($conn, trim($_POST['campusName']));
-    $status = mysqli_real_escape_string($conn, trim($_POST['status']));
+    $enrollmentNo = trim($_POST['enrollmentNo']);
+    $studentName = trim($_POST['studentName']);
+    $courseName = trim($_POST['courseName']);
+    $campusName = trim($_POST['campusName']);
+    $status = trim($_POST['status']);
 
-    $getCurrent = mysqli_query($conn, "SELECT * FROM enrollment WHERE enrollmentID = '$enrollmentID'");
-    $enrollment = mysqli_fetch_assoc($getCurrent);
+    $stmt = $conn->prepare("CALL sp_get_enrollment(?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("i", $enrollmentID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $enrollment = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
 
     if (!$enrollment) {
         header("Location: ../frontend/enrollment.php");
@@ -49,14 +68,27 @@ if (isset($_POST['updateEnrollment'])) {
         exit();
     }
 
-    $checkDuplicate = mysqli_query($conn, "SELECT * FROM enrollment WHERE enrollmentNo = '$enrollmentNo' AND enrollmentID != '$enrollmentID' AND dateDeleted IS NULL");
-    if (mysqli_fetch_assoc($checkDuplicate)) {
+    $stmt = $conn->prepare("CALL sp_check_enrollment_duplicate(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("si", $enrollmentNo, $enrollmentID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
+    if ($row['cnt'] > 0) {
         header("Location: ../frontend/enrollment.php?duplicate");
         exit();
     }
 
-    $updateData = "UPDATE enrollment SET enrollmentNo = '$enrollmentNo', studentName = '$studentName', courseName = '$courseName', campusName = '$campusName', status = '$status' WHERE enrollmentID = '$enrollmentID'";
-    mysqli_query($conn, $updateData);
+    $stmt = $conn->prepare("CALL sp_update_enrollment(?, ?, ?, ?, ?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("isssss", $enrollmentID, $enrollmentNo, $studentName, $courseName, $campusName, $status);
+    $stmt->execute();
 
     header("Location: ../frontend/enrollment.php?updated");
     exit();
@@ -68,8 +100,12 @@ if (isset($_POST['deleteEnrollment'])) {
     date_default_timezone_set('Asia/Manila');
     $dateDeleted = date('Y-m-d');
 
-    $deleteData = "UPDATE enrollment SET dateDeleted = '$dateDeleted' WHERE enrollmentID = '$enrollmentID'";
-    mysqli_query($conn, $deleteData);
+    $stmt = $conn->prepare("CALL sp_delete_enrollment(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("is", $enrollmentID, $dateDeleted);
+    $stmt->execute();
 
     header("Location: ../frontend/enrollment.php?deleted");
     exit();

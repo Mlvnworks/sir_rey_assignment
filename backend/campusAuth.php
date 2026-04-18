@@ -2,18 +2,29 @@
 require_once 'database.php';
 
 if (isset($_POST['campusAuth'])) {
-    $campusName = mysqli_real_escape_string($conn, trim($_POST['campusName']));
-    $campusDesc = mysqli_real_escape_string($conn, trim($_POST['campusDesc']));
+    $campusName = trim($_POST['campusName']);
+    $campusDesc = trim($_POST['campusDesc']);
 
-    $checkDuplicate = mysqli_query($conn, "SELECT * FROM campus WHERE campusName = '$campusName' AND campusDesc = '$campusDesc' AND dateDeleted IS NULL");
-
-    if (mysqli_fetch_assoc($checkDuplicate)) {
+    $stmt = $conn->prepare("CALL sp_check_campus_duplicate(?, 0)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("s", $campusName);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();    $result->close();
+    $stmt->close();
+    if ($row['cnt'] > 0) {
         header("Location: ../frontend/campus.php?allready");
         exit();
     }
 
-    $insertData = "INSERT INTO campus SET campusName = '$campusName', campusDesc = '$campusDesc'";
-    mysqli_query($conn, $insertData);
+    $stmt = $conn->prepare("CALL sp_create_campus(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("ss", $campusName, $campusDesc);
+    $stmt->execute();
 
     header("Location: ../frontend/campus.php?savedData");
     exit();
@@ -21,11 +32,19 @@ if (isset($_POST['campusAuth'])) {
 
 if (isset($_POST['updateCampus'])) {
     $campusID = (int) $_POST['campusID'];
-    $campusName = mysqli_real_escape_string($conn, trim($_POST['campusName']));
-    $campusDesc = mysqli_real_escape_string($conn, trim($_POST['campusDesc']));
+    $campusName = trim($_POST['campusName']);
+    $campusDesc = trim($_POST['campusDesc']);
 
-    $getCurrent = mysqli_query($conn, "SELECT * FROM campus WHERE campusID = '$campusID'");
-    $campus = mysqli_fetch_assoc($getCurrent);
+    $stmt = $conn->prepare("CALL sp_get_campus(?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("i", $campusID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $campus = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
 
     if (!$campus) {
         header("Location: ../frontend/campus.php");
@@ -40,14 +59,27 @@ if (isset($_POST['updateCampus'])) {
         exit();
     }
 
-    $checkDuplicate = mysqli_query($conn, "SELECT * FROM campus WHERE campusName = '$campusName' AND campusID != '$campusID' AND dateDeleted IS NULL");
-    if (mysqli_fetch_assoc($checkDuplicate)) {
+    $stmt = $conn->prepare("CALL sp_check_campus_duplicate(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("si", $campusName, $campusID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
+    if ($row['cnt'] > 0) {
         header("Location: ../frontend/campus.php?duplicate");
         exit();
     }
 
-    $updateData = "UPDATE campus SET campusName = '$campusName', campusDesc = '$campusDesc' WHERE campusID = '$campusID'";
-    mysqli_query($conn, $updateData);
+    $stmt = $conn->prepare("CALL sp_update_campus(?, ?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("iss", $campusID, $campusName, $campusDesc);
+    $stmt->execute();
 
     header("Location: ../frontend/campus.php?updated");
     exit();
@@ -59,8 +91,12 @@ if (isset($_POST['deleteCampus'])) {
     date_default_timezone_set('Asia/Manila');
     $dateDeleted = date('Y-m-d');
 
-    $deleteData = "UPDATE campus SET dateDeleted = '$dateDeleted' WHERE campusID = '$campusID'";
-    mysqli_query($conn, $deleteData);
+    $stmt = $conn->prepare("CALL sp_delete_campus(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("is", $campusID, $dateDeleted);
+    $stmt->execute();
 
     header("Location: ../frontend/campus.php?deleted");
     exit();

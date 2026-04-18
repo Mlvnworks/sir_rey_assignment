@@ -2,18 +2,29 @@
 require_once 'database.php';
 
 if (isset($_POST['roleAuth'])) {
-    $roleName = mysqli_real_escape_string($conn, trim($_POST['roleName']));
-    $roleDesc = mysqli_real_escape_string($conn, trim($_POST['roleDesc']));
+    $roleName = trim($_POST['roleName']);
+    $roleDesc = trim($_POST['roleDesc']);
 
-    $checkDuplicate = mysqli_query($conn, "SELECT * FROM role WHERE roleName = '$roleName' AND dateDeleted IS NULL");
-
-    if (mysqli_fetch_assoc($checkDuplicate)) {
+    $stmt = $conn->prepare("CALL sp_check_role_duplicate(?, 0)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("s", $roleName);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();    $result->close();
+    $stmt->close();
+    if ($row['cnt'] > 0) {
         header("Location: ../frontend/role.php?allready");
         exit();
     }
 
-    $insertData = "INSERT INTO role SET roleName = '$roleName', roleDesc = '$roleDesc'";
-    mysqli_query($conn, $insertData);
+    $stmt = $conn->prepare("CALL sp_create_role(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("ss", $roleName, $roleDesc);
+    $stmt->execute();
 
     header("Location: ../frontend/role.php?savedData");
     exit();
@@ -21,11 +32,19 @@ if (isset($_POST['roleAuth'])) {
 
 if (isset($_POST['updateRole'])) {
     $roleID = (int) $_POST['roleID'];
-    $roleName = mysqli_real_escape_string($conn, trim($_POST['roleName']));
-    $roleDesc = mysqli_real_escape_string($conn, trim($_POST['roleDesc']));
+    $roleName = trim($_POST['roleName']);
+    $roleDesc = trim($_POST['roleDesc']);
 
-    $getCurrent = mysqli_query($conn, "SELECT * FROM role WHERE roleID = '$roleID'");
-    $role = mysqli_fetch_assoc($getCurrent);
+    $stmt = $conn->prepare("CALL sp_get_role(?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("i", $roleID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $role = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
 
     if (!$role) {
         header("Location: ../frontend/role.php");
@@ -37,14 +56,27 @@ if (isset($_POST['updateRole'])) {
         exit();
     }
 
-    $checkDuplicate = mysqli_query($conn, "SELECT * FROM role WHERE roleName = '$roleName' AND roleID != '$roleID' AND dateDeleted IS NULL");
-    if (mysqli_fetch_assoc($checkDuplicate)) {
+    $stmt = $conn->prepare("CALL sp_check_role_duplicate(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("si", $roleName, $roleID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
+    if ($row['cnt'] > 0) {
         header("Location: ../frontend/role.php?duplicate");
         exit();
     }
 
-    $updateData = "UPDATE role SET roleName = '$roleName', roleDesc = '$roleDesc' WHERE roleID = '$roleID'";
-    mysqli_query($conn, $updateData);
+    $stmt = $conn->prepare("CALL sp_update_role(?, ?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("iss", $roleID, $roleName, $roleDesc);
+    $stmt->execute();
 
     header("Location: ../frontend/role.php?updated");
     exit();
@@ -56,8 +88,12 @@ if (isset($_POST['deleteRole'])) {
     date_default_timezone_set('Asia/Manila');
     $dateDeleted = date('Y-m-d');
 
-    $deleteData = "UPDATE role SET dateDeleted = '$dateDeleted' WHERE roleID = '$roleID'";
-    mysqli_query($conn, $deleteData);
+    $stmt = $conn->prepare("CALL sp_delete_role(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("is", $roleID, $dateDeleted);
+    $stmt->execute();
 
     header("Location: ../frontend/role.php?deleted");
     exit();

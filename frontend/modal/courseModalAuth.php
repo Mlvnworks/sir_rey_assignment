@@ -18,6 +18,10 @@
             <label class="form-label">Course Description</label>
             <input type="text" name="courseDesc" class="form-control" value="<?php echo $row['courseDesc']; ?>" placeholder="Enter course description" required>
           </div>
+
+          <div class="alert alert-warning" id="courseNameWarning<?php echo $row['courseID']; ?>" style="display:none;">
+            <i class="bi bi-exclamation-triangle me-2"></i>A course with this name already exists!
+          </div>
         </div>
 
         <div class="modal-footer">

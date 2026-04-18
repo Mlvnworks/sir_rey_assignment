@@ -2,20 +2,31 @@
 require_once 'database.php';
 
 if (isset($_POST['studentAuth'])) {
-    $studentNo = mysqli_real_escape_string($conn, trim($_POST['studentNo']));
-    $fullName = mysqli_real_escape_string($conn, trim($_POST['fullName']));
-    $email = mysqli_real_escape_string($conn, trim($_POST['email']));
-    $yearLevel = mysqli_real_escape_string($conn, trim($_POST['yearLevel']));
+    $studentNo = trim($_POST['studentNo']);
+    $fullName = trim($_POST['fullName']);
+    $email = trim($_POST['email']);
+    $yearLevel = trim($_POST['yearLevel']);
 
-    $checkDuplicate = mysqli_query($conn, "SELECT * FROM students WHERE (studentNo = '$studentNo' OR email = '$email') AND dateDeleted IS NULL");
-
-    if (mysqli_fetch_assoc($checkDuplicate)) {
+    $stmt = $conn->prepare("CALL sp_check_student_duplicate(?, ?, 0)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("ss", $studentNo, $email);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();    $result->close();
+    $stmt->close();
+    if ($row['cnt'] > 0) {
         header("Location: ../frontend/students.php?allready");
         exit();
     }
 
-    $insertData = "INSERT INTO students SET studentNo = '$studentNo', fullName = '$fullName', email = '$email', yearLevel = '$yearLevel'";
-    mysqli_query($conn, $insertData);
+    $stmt = $conn->prepare("CALL sp_create_student(?, ?, ?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("ssss", $studentNo, $fullName, $email, $yearLevel);
+    $stmt->execute();
 
     header("Location: ../frontend/students.php?savedData");
     exit();
@@ -23,13 +34,21 @@ if (isset($_POST['studentAuth'])) {
 
 if (isset($_POST['updateStudent'])) {
     $studentID = (int) $_POST['studentID'];
-    $studentNo = mysqli_real_escape_string($conn, trim($_POST['studentNo']));
-    $fullName = mysqli_real_escape_string($conn, trim($_POST['fullName']));
-    $email = mysqli_real_escape_string($conn, trim($_POST['email']));
-    $yearLevel = mysqli_real_escape_string($conn, trim($_POST['yearLevel']));
+    $studentNo = trim($_POST['studentNo']);
+    $fullName = trim($_POST['fullName']);
+    $email = trim($_POST['email']);
+    $yearLevel = trim($_POST['yearLevel']);
 
-    $getCurrent = mysqli_query($conn, "SELECT * FROM students WHERE studentID = '$studentID'");
-    $student = mysqli_fetch_assoc($getCurrent);
+    $stmt = $conn->prepare("CALL sp_get_student(?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("i", $studentID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $student = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
 
     if (!$student) {
         header("Location: ../frontend/students.php");
@@ -46,14 +65,28 @@ if (isset($_POST['updateStudent'])) {
         exit();
     }
 
-    $checkDuplicate = mysqli_query($conn, "SELECT * FROM students WHERE (studentNo = '$studentNo' OR email = '$email') AND studentID != '$studentID' AND dateDeleted IS NULL");
-    if (mysqli_fetch_assoc($checkDuplicate)) {
+    $stmt = $conn->prepare("CALL sp_check_student_duplicate(?, ?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("ssi", $studentNo, $email, $studentID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $result->close();
+    $stmt->close();
+    
+    if ($row['cnt'] > 0) {
         header("Location: ../frontend/students.php?duplicate");
         exit();
     }
 
-    $updateData = "UPDATE students SET studentNo = '$studentNo', fullName = '$fullName', email = '$email', yearLevel = '$yearLevel' WHERE studentID = '$studentID'";
-    mysqli_query($conn, $updateData);
+    $stmt = $conn->prepare("CALL sp_update_student(?, ?, ?, ?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("issss", $studentID, $studentNo, $fullName, $email, $yearLevel);
+    $stmt->execute();
 
     header("Location: ../frontend/students.php?updated");
     exit();
@@ -65,10 +98,15 @@ if (isset($_POST['deleteStudent'])) {
     date_default_timezone_set('Asia/Manila');
     $dateDeleted = date('Y-m-d');
 
-    $deleteData = "UPDATE students SET dateDeleted = '$dateDeleted' WHERE studentID = '$studentID'";
-    mysqli_query($conn, $deleteData);
+    $stmt = $conn->prepare("CALL sp_delete_student(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("is", $studentID, $dateDeleted);
+    $stmt->execute();
 
     header("Location: ../frontend/students.php?deleted");
     exit();
 }
 ?>
+

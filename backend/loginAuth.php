@@ -3,12 +3,17 @@ require_once 'database.php';
 session_start();
 
 if (isset($_POST['loginAuth'])) {
-    $email = mysqli_real_escape_string($conn, trim($_POST['email']));
+    $email = trim($_POST['email']);
     $password = $_POST['password'];
 
-    $checkSql = "SELECT * FROM users WHERE email = '$email' AND dateDeleted IS NULL";
-    $result = mysqli_query($conn, $checkSql);
-    $row = mysqli_fetch_assoc($result);
+    $stmt = $conn->prepare("CALL sp_login_user(?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
+    }
+    $stmt->bind_param("s", $email);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
 
     if ($row && password_verify($password, $row['password'])) {
         $_SESSION['userID'] = $row['userID'];
