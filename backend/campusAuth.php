@@ -6,9 +6,11 @@ if (isset($_POST['campusAuth'])) {
     $campusDesc = trim($_POST['campusDesc']);
 
     $stmt = $conn->prepare("CALL sp_check_campus_duplicate(?, 0)");
+
     if (!$stmt) {
         die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
     }
+    
     $stmt->bind_param("s", $campusName);
     $stmt->execute();
     $result = $stmt->get_result();
