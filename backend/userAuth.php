@@ -29,8 +29,18 @@ if(isset($_POST['userAuth'])){
         die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
     }
     $stmt->bind_param("ssss", $fullName, $username, $email, $hashedPassword);
-    $stmt->execute();
+    try {
+        $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        if (strpos($e->getMessage(), 'Duplicate') !== false) {
+            header("Location: ../frontend/user.php?allready");
+            exit();
+        }
+        die("Error: " . $e->getMessage());
+    }
 
+    $stmt->close();
     header("Location: ../frontend/user.php?savedData");
     exit();
 }
@@ -72,8 +82,18 @@ if(isset($_POST['updateUser'])){
 
     $stmt = $conn->prepare("CALL sp_update_user(?, ?, ?, ?)");
     $stmt->bind_param("isss", $userID, $fullName, $username, $email);
-    $stmt->execute();
+    try {
+        $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        if (strpos($e->getMessage(), 'Duplicate') !== false) {
+            header("Location: ../frontend/user.php?duplicate");
+            exit();
+        }
+        die("Error: " . $e->getMessage());
+    }
     
+    $stmt->close();
     header("Location: ../frontend/user.php?updated");
     exit();
 }
@@ -85,8 +105,17 @@ if(isset($_POST['deleteUser'])){
     $dateDeleted = date('Y-m-d');
 
     $stmt = $conn->prepare("CALL sp_delete_user(?, ?)");
+    if (!$stmt) {
+        die("Prepare failed: Error " . $conn->errno . " - " . $conn->error);
+    }
     $stmt->bind_param("is", $userID, $dateDeleted);
-    $stmt->execute();
+    try {
+        $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        die("Error: " . $e->getMessage());
+    }
+    $stmt->close();
     
     header("Location: ../frontend/user.php?deleted");
     exit();

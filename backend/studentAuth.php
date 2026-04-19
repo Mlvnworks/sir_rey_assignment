@@ -26,8 +26,17 @@ if (isset($_POST['studentAuth'])) {
         die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
     }
     $stmt->bind_param("ssss", $studentNo, $fullName, $email, $yearLevel);
-    $stmt->execute();
-
+    try {
+        $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        if (strpos($e->getMessage(), 'Duplicate') !== false) {
+            header("Location: ../frontend/students.php?allready");
+            exit();
+        }
+        die("Error: " . $e->getMessage());
+    }
+    $stmt->close();
     header("Location: ../frontend/students.php?savedData");
     exit();
 }
@@ -86,8 +95,17 @@ if (isset($_POST['updateStudent'])) {
         die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
     }
     $stmt->bind_param("issss", $studentID, $studentNo, $fullName, $email, $yearLevel);
-    $stmt->execute();
-
+    try {
+        $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        if (strpos($e->getMessage(), 'Duplicate') !== false) {
+            header("Location: ../frontend/students.php?duplicate");
+            exit();
+        }
+        die("Error: " . $e->getMessage());
+    }
+    $stmt->close();
     header("Location: ../frontend/students.php?updated");
     exit();
 }

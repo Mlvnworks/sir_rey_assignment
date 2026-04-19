@@ -26,8 +26,17 @@ if (isset($_POST['campusAuth'])) {
         die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
     }
     $stmt->bind_param("ss", $campusName, $campusDesc);
-    $stmt->execute();
-
+    try {
+        $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        if (strpos($e->getMessage(), 'Duplicate') !== false) {
+            header("Location: ../frontend/campus.php?allready");
+            exit();
+        }
+        die("Error: " . $e->getMessage());
+    }
+    $stmt->close();
     header("Location: ../frontend/campus.php?savedData");
     exit();
 }
@@ -81,8 +90,17 @@ if (isset($_POST['updateCampus'])) {
         die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
     }
     $stmt->bind_param("iss", $campusID, $campusName, $campusDesc);
-    $stmt->execute();
-
+    try {
+        $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        if (strpos($e->getMessage(), 'Duplicate') !== false) {
+            header("Location: ../frontend/campus.php?duplicate");
+            exit();
+        }
+        die("Error: " . $e->getMessage());
+    }
+    $stmt->close();
     header("Location: ../frontend/campus.php?updated");
     exit();
 }

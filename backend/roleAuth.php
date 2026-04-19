@@ -24,8 +24,17 @@ if (isset($_POST['roleAuth'])) {
         die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
     }
     $stmt->bind_param("ss", $roleName, $roleDesc);
-    $stmt->execute();
-
+    try {
+        $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        if (strpos($e->getMessage(), 'Duplicate') !== false) {
+            header("Location: ../frontend/role.php?allready");
+            exit();
+        }
+        die("Error: " . $e->getMessage());
+    }
+    $stmt->close();
     header("Location: ../frontend/role.php?savedData");
     exit();
 }
@@ -76,8 +85,17 @@ if (isset($_POST['updateRole'])) {
         die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
     }
     $stmt->bind_param("iss", $roleID, $roleName, $roleDesc);
-    $stmt->execute();
-
+    try {
+        $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        if (strpos($e->getMessage(), 'Duplicate') !== false) {
+            header("Location: ../frontend/role.php?duplicate");
+            exit();
+        }
+        die("Error: " . $e->getMessage());
+    }
+    $stmt->close();
     header("Location: ../frontend/role.php?updated");
     exit();
 }
