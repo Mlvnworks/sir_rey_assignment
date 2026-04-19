@@ -60,7 +60,13 @@ body{background:#f5f6fa;}
 </thead>
 <tbody>
 <?php
-$result = mysqli_query($conn, "SELECT * FROM students WHERE dateDeleted IS NULL ORDER BY studentID DESC");
+$stmt = $conn->prepare("CALL sp_get_all_students()");
+if ($stmt) {
+    $stmt->execute();
+    $result = $stmt->get_result();
+} else {
+    die("Error calling procedure: " . $conn->error);
+}
 while ($row = mysqli_fetch_assoc($result)) {
     echo "<tr>";
     echo "<td>" . $row['studentNo'] . "</td>";

@@ -7,12 +7,78 @@ if (!isset($_SESSION['userID'])) {
     exit();
 }
 
-$usersCount = mysqli_num_rows(mysqli_query($conn, "SELECT userID FROM users WHERE dateDeleted IS NULL"));
-$rolesCount = mysqli_num_rows(mysqli_query($conn, "SELECT roleID FROM role WHERE dateDeleted IS NULL"));
-$courseCount = mysqli_num_rows(mysqli_query($conn, "SELECT courseID FROM course WHERE dateDeleted IS NULL"));
-$campusCount = mysqli_num_rows(mysqli_query($conn, "SELECT campusID FROM campus WHERE dateDeleted IS NULL"));
-$studentsCount = mysqli_num_rows(mysqli_query($conn, "SELECT studentID FROM students WHERE dateDeleted IS NULL"));
-$enrollmentCount = mysqli_num_rows(mysqli_query($conn, "SELECT enrollmentID FROM enrollment WHERE dateDeleted IS NULL"));
+$usersCount = 0;
+$rolesCount = 0;
+$courseCount = 0;
+$campusCount = 0;
+$studentsCount = 0;
+$enrollmentCount = 0;
+
+// Get users count
+$stmt = $conn->prepare("CALL sp_count_users()");
+if ($stmt) {
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $usersCount = $row['cnt'] ?? 0;
+    $result->close();
+    $stmt->close();
+}
+
+// Get roles count
+$stmt = $conn->prepare("CALL sp_count_roles()");
+if ($stmt) {
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $rolesCount = $row['cnt'] ?? 0;
+    $result->close();
+    $stmt->close();
+}
+
+// Get courses count
+$stmt = $conn->prepare("CALL sp_count_courses()");
+if ($stmt) {
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $courseCount = $row['cnt'] ?? 0;
+    $result->close();
+    $stmt->close();
+}
+
+// Get campuses count
+$stmt = $conn->prepare("CALL sp_count_campuses()");
+if ($stmt) {
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $campusCount = $row['cnt'] ?? 0;
+    $result->close();
+    $stmt->close();
+}
+
+// Get students count
+$stmt = $conn->prepare("CALL sp_count_students()");
+if ($stmt) {
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $studentsCount = $row['cnt'] ?? 0;
+    $result->close();
+    $stmt->close();
+}
+
+// Get enrollments count
+$stmt = $conn->prepare("CALL sp_count_enrollments()");
+if ($stmt) {
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $enrollmentCount = $row['cnt'] ?? 0;
+    $result->close();
+    $stmt->close();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">

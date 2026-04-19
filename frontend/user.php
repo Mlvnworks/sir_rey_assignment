@@ -125,7 +125,13 @@ include "nav.php";
                 </thead>
                 <tbody>
                    <?php
-                   $result = mysqli_query($conn, "SELECT * FROM users WHERE dateDeleted is null");
+                   $stmt = $conn->prepare("CALL sp_get_all_users()");
+                   if ($stmt) {
+                       $stmt->execute();
+                       $result = $stmt->get_result();
+                   } else {
+                       die("Error calling procedure: " . $conn->error);
+                   }
                    while($row = mysqli_fetch_assoc($result)){
                     echo "<tr>";
                     echo "<td>" . $row['fullName']. "</td>";
