@@ -11,9 +11,15 @@ if (isset($_POST['loginAuth'])) {
         die("Prepare failed: Error " . $conn->errno . " - " . $conn->error . " (Check if stored procedures are imported)");
     }
     $stmt->bind_param("s", $email);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $row = $result->fetch_assoc();
+    try {
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $row = $result->fetch_assoc();
+        $result->close();
+        $stmt->close();
+    } catch (mysqli_sql_exception $e) {
+        die("Error: " . $e->getMessage());
+    }
 
     if ($row && password_verify($password, $row['password'])) {
         $_SESSION['userID'] = $row['userID'];
