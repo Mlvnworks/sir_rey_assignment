@@ -1,5 +1,6 @@
 <?php
 require_once 'database.php';
+require_once 'pusher.php';
 
 if (isset($_POST['courseAuth'])) {
     $courseName = trim($_POST['courseName']);
@@ -35,6 +36,7 @@ if (isset($_POST['courseAuth'])) {
         die("Error: " . $e->getMessage());
     }
     $stmt->close();
+    triggerSystemEvent('course', 'create', 'Data has been saved successfully.');
     header("Location: ../frontend/course.php?savedData");
     exit();
 }
@@ -99,6 +101,7 @@ if (isset($_POST['updateCourse'])) {
         die("Error: " . $e->getMessage());
     }
     $stmt->close();
+    triggerSystemEvent('course', 'update', 'Data has been updated successfully.');
     header("Location: ../frontend/course.php?updated");
     exit();
 }
@@ -115,7 +118,9 @@ if (isset($_POST['deleteCourse'])) {
     }
     $stmt->bind_param("is", $courseID, $dateDeleted);
     $stmt->execute();
+    $stmt->close();
 
+    triggerSystemEvent('course', 'delete', 'Data has been deleted successfully.');
     header("Location: ../frontend/course.php?deleted");
     exit();
 }

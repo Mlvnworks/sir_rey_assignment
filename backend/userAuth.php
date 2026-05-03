@@ -1,5 +1,6 @@
 <?php
 require_once 'database.php';
+require_once 'pusher.php';
 
 if(isset($_POST['userAuth'])){
     $fullName = trim($_POST['fullName']);
@@ -41,6 +42,9 @@ if(isset($_POST['userAuth'])){
     }
 
     $stmt->close();
+    
+    triggerSystemEvent('user', 'create', 'Data has been saved successfully.');
+
     header("Location: ../frontend/user.php?savedData");
     exit();
 }
@@ -94,6 +98,8 @@ if(isset($_POST['updateUser'])){
     }
     
     $stmt->close();
+
+    triggerSystemEvent('user', 'update', 'Data has been updated successfully.');
     header("Location: ../frontend/user.php?updated");
     exit();
 }
@@ -116,7 +122,9 @@ if(isset($_POST['deleteUser'])){
         die("Error: " . $e->getMessage());
     }
     $stmt->close();
-    
+
+    triggerSystemEvent('user', 'delete', 'Data has been deleted successfully.');
+
     header("Location: ../frontend/user.php?deleted");
     exit();
 }

@@ -1,5 +1,6 @@
 <?php
 require_once 'database.php';
+require_once 'pusher.php';
 
 if (isset($_POST['roleAuth'])) {
     $roleName = trim($_POST['roleName']);
@@ -35,6 +36,7 @@ if (isset($_POST['roleAuth'])) {
         die("Error: " . $e->getMessage());
     }
     $stmt->close();
+    triggerSystemEvent('role', 'create', 'Data has been saved successfully.');
     header("Location: ../frontend/role.php?savedData");
     exit();
 }
@@ -96,6 +98,7 @@ if (isset($_POST['updateRole'])) {
         die("Error: " . $e->getMessage());
     }
     $stmt->close();
+    triggerSystemEvent('role', 'update', 'Data has been updated successfully.');
     header("Location: ../frontend/role.php?updated");
     exit();
 }
@@ -112,7 +115,9 @@ if (isset($_POST['deleteRole'])) {
     }
     $stmt->bind_param("is", $roleID, $dateDeleted);
     $stmt->execute();
+    $stmt->close();
 
+    triggerSystemEvent('role', 'delete', 'Data has been deleted successfully.');
     header("Location: ../frontend/role.php?deleted");
     exit();
 }

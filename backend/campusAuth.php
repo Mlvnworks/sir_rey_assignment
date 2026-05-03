@@ -1,5 +1,6 @@
 <?php
 require_once 'database.php';
+require_once 'pusher.php';
 
 if (isset($_POST['campusAuth'])) {
     $campusName = trim($_POST['campusName']);
@@ -37,6 +38,7 @@ if (isset($_POST['campusAuth'])) {
         die("Error: " . $e->getMessage());
     }
     $stmt->close();
+    triggerSystemEvent('campus', 'create', 'Data has been saved successfully.');
     header("Location: ../frontend/campus.php?savedData");
     exit();
 }
@@ -101,6 +103,7 @@ if (isset($_POST['updateCampus'])) {
         die("Error: " . $e->getMessage());
     }
     $stmt->close();
+    triggerSystemEvent('campus', 'update', 'Data has been updated successfully.');
     header("Location: ../frontend/campus.php?updated");
     exit();
 }
@@ -117,7 +120,9 @@ if (isset($_POST['deleteCampus'])) {
     }
     $stmt->bind_param("is", $campusID, $dateDeleted);
     $stmt->execute();
+    $stmt->close();
 
+    triggerSystemEvent('campus', 'delete', 'Data has been deleted successfully.');
     header("Location: ../frontend/campus.php?deleted");
     exit();
 }

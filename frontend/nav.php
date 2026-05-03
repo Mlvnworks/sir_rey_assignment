@@ -37,3 +37,5 @@
 </a>
 
 </div>
+
+<?php include "global-realtime.php"; ?>

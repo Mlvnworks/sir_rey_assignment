@@ -123,7 +123,7 @@ include "nav.php";
                         <th width="150">Action</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="on-load">
                    <?php
                    $stmt = $conn->prepare("CALL sp_get_all_users()");
                    if ($stmt) {
@@ -204,6 +204,11 @@ include "nav.php";
 
 <!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<?php
+$realtimeEntity = 'user';
+$realtimeFetchUrl = 'pusher-content/pusher-fetch.php';
+include "realtime.php";
+?>
 
 
 </div>
@@ -214,8 +219,6 @@ include "nav.php";
 
 </div>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

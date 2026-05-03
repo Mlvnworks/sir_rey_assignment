@@ -59,7 +59,7 @@ body{background:#f5f6fa;}
 <th width="150">Action</th>
 </tr>
 </thead>
-<tbody>
+<tbody id="on-load">
 <?php
 $stmt = $conn->prepare("CALL sp_get_all_enrollments()");
 if ($stmt) {
@@ -142,5 +142,10 @@ while ($row = mysqli_fetch_assoc($result)) {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<?php
+$realtimeEntity = 'enrollment';
+$realtimeFetchUrl = 'pusher-content/enrollment-fetch.php';
+include "realtime.php";
+?>
 </body>
 </html>

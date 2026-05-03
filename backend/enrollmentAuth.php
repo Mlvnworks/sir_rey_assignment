@@ -1,5 +1,6 @@
 <?php
 require_once 'database.php';
+require_once 'pusher.php';
 
 if (isset($_POST['enrollmentAuth'])) {
     $enrollmentNo = trim($_POST['enrollmentNo']);
@@ -38,6 +39,7 @@ if (isset($_POST['enrollmentAuth'])) {
         die("Error: " . $e->getMessage());
     }
     $stmt->close();
+    triggerSystemEvent('enrollment', 'create', 'Data has been saved successfully.');
     header("Location: ../frontend/enrollment.php?savedData");
     exit();
 }
@@ -108,6 +110,7 @@ if (isset($_POST['updateEnrollment'])) {
         die("Error: " . $e->getMessage());
     }
     $stmt->close();
+    triggerSystemEvent('enrollment', 'update', 'Data has been updated successfully.');
     header("Location: ../frontend/enrollment.php?updated");
     exit();
 }
@@ -124,7 +127,9 @@ if (isset($_POST['deleteEnrollment'])) {
     }
     $stmt->bind_param("is", $enrollmentID, $dateDeleted);
     $stmt->execute();
+    $stmt->close();
 
+    triggerSystemEvent('enrollment', 'delete', 'Data has been deleted successfully.');
     header("Location: ../frontend/enrollment.php?deleted");
     exit();
 }
